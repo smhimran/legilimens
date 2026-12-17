@@ -4,10 +4,10 @@
 
 **Every diff has its secrets.**
 
-Multi-agent, multi-perspective code review for Claude Code.
+Multi-agent, multi-perspective code review for your AI coding agent.
 
 [![MIT License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Claude Code](https://img.shields.io/badge/Claude%20Code-skill-D97757)](https://code.claude.com/docs/en/skills)
+[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-compatible-5369d6)](https://agentskills.io/)
 
 [Quick start](#quick-start) · [Review lenses](#review-lenses) · [How it works](#how-it-works) · [Contributing](CONTRIBUTING.md)
 
@@ -19,32 +19,58 @@ You choose the reviewers. Each gets its own lens. Legilimens brings their findin
 
 ## Quick start
 
-Requires [Claude Code](https://code.claude.com/) with subagent access and Git for local reviews. For pull requests, Claude also needs read access to the target PR and its changes (for example, through an authenticated GitHub CLI or an available GitHub integration).
+Legilimens follows the open [Agent Skills](https://agentskills.io/) format. Full reviews require a coding agent with skill loading, independent subagents, and read access to the target. Git is required for local Git reviews; PR reviews also need access to the PR and diff (for example, authenticated GitHub CLI or a GitHub integration).
 
-Install once for all your projects:
+### Install
+
+With Node.js/npm available, use the optional [skills CLI](https://github.com/vercel-labs/skills):
+
+```sh
+npx skills add smhimran/legilimens --skill legilimens
+```
+
+Select the agents and scope to install to. Add `-g` for user-wide installation. The installer has its own telemetry; see its [documentation](https://www.skills.sh/docs/cli) for opt-out options, or use Git directly:
+
+**Claude Code**
 
 ```sh
 mkdir -p ~/.claude/skills
 git clone https://github.com/smhimran/legilimens.git ~/.claude/skills/legilimens
 ```
 
-Start Claude Code in the repository you want to review, then run:
+**OpenAI Codex**
 
-```text
-/legilimens setup
+```sh
+mkdir -p ~/.agents/skills
+git clone https://github.com/smhimran/legilimens.git ~/.agents/skills/legilimens
 ```
 
-Choose from the installed review skills and suggested engineering lenses, or add your own. Save the configuration personally or share it with your team. Then run:
+For project-only installation, use `.agents/skills/legilimens` from the project root for Codex, or `.claude/skills/legilimens` for Claude Code. Other hosts can use the skills CLI or clone into a supported skill directory. Avoid duplicate installations.
 
-```text
-/legilimens
-```
+### Configure and review
 
-No extra review skills are required: plain-focus reviewers work out of the box. Legilimens itself is a Markdown skill, not a separate server or CLI.
+Open your coding agent in the repository you want to review. Configure lenses, then request a review.
+
+| Agent | Setup | Review example |
+| --- | --- | --- |
+| [Claude Code](https://code.claude.com/docs/en/skills) | `/legilimens setup` | `/legilimens 123` |
+| [Codex](https://learn.chatgpt.com/docs/build-skills) | `$legilimens setup` | `$legilimens review PR #123 using parallel subagents` |
+| [Cursor / compatible releases](https://cursor.com/changelog/2-4) | Ask: Use Legilimens to configure my review lenses | Ask: Use Legilimens to review PR #123 |
+| [Gemini CLI](https://geminicli.com/docs/cli/skills/) | Same natural-language request | Same natural-language request |
+| [OpenCode](https://opencode.ai/docs/skills/) | Same natural-language request | Same natural-language request |
+| [GitHub Copilot in VS Code](https://code.visualstudio.com/docs/agent-customization/agent-skills) | Same natural-language request | Same natural-language request |
+
+Choose from installed review skills or suggested engineering lenses. No extra skills are required for plain-focus reviewers. Restart or reload the host if the skill is not discovered. In Codex, select the skill with the skills picker or type the dollar-sign skill mention.
+
+**Compatibility:** these are documented installation and invocation paths, not a live-tested compatibility matrix. Full review requires native independent delegation. See the host documentation for [Codex subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents), [Gemini subagents](https://geminicli.com/docs/core/subagents/), [OpenCode agents](https://opencode.ai/docs/agents/), and [VS Code subagents](https://code.visualstudio.com/docs/agents/run/subagents). Parallel dispatch, repeated child-agent calls, and access to additional skills inside children may vary by version and configuration. Start with plain-focus lenses. Installation alone does not enable missing agent capabilities.
+
+Legilimens reports when it cannot delegate, rather than silently simulating independent reviewers in a single response. Independent reviews may run in batches if concurrency is limited.
 
 ### Usage
 
-| Command (inside Claude Code) | What it reviews |
+Examples use Claude Code syntax. In Codex replace `/legilimens` with `$legilimens`; elsewhere ask the agent to use the Legilimens skill with the equivalent target and lenses.
+
+| Command | What it reviews |
 | --- | --- |
 | `/legilimens setup` | Configure lenses without starting a review |
 | `/legilimens` | Current branch relative to the default branch, falling back to uncommitted changes if that diff is empty |
@@ -55,11 +81,16 @@ No extra review skills are required: plain-focus reviewers work out of the box. 
 
 ### Update
 
+For skills CLI installations, use `npx skills update`. For manual Git installations, pull in the directory you cloned:
+
 ```sh
+# Claude Code
 git -C ~/.claude/skills/legilimens pull --ff-only
+# Codex
+git -C ~/.agents/skills/legilimens pull --ff-only
 ```
 
-If the command is not visible after installation, restart Claude Code and verify that the directory contains `SKILL.md`.
+Legilimens is a single Markdown skill, not a separate server or CLI.
 
 ## How it works
 
@@ -79,7 +110,7 @@ flowchart TD
 
 1. Resolve the review target and its stated intent.
 2. Load the selected lenses and identify which skills are available.
-3. Dispatch one subagent per lens, in parallel, against the same target.
+3. Dispatch one independent subagent per lens against the same target, in parallel where supported.
 4. Verify reported blockers against the code, deduplicate overlapping findings, and explain any disagreements or coverage gaps.
 
 The report includes a summary of the change, each lens's verdict and top finding, an overall verdict, and an evidence-checked must-fix list. Missing, substituted, and failed reviewers are surfaced rather than silently treated as passes.
@@ -104,10 +135,12 @@ These are review perspectives, not a claim of formal compliance or guaranteed de
 
 ### Configure your own panel
 
-Use `/legilimens setup`, or create one of these files manually:
+Use the setup invocation for your agent, or create one of these host-independent files manually:
 
-- `~/.claude/review-lenses.md` — personal defaults across projects.
-- `.claude/review-lenses.md` — project-specific configuration, which can be committed for the team.
+- `~/.agents/review-lenses.md` — personal defaults across projects.
+- `.agents/review-lenses.md` — project-specific configuration, which can be committed for the team.
+
+Existing `.claude/review-lenses.md` and `~/.claude/review-lenses.md` files remain supported as fallbacks at the same scope. These are Legilimens configuration files, not native agent configuration. No migration is required.
 
 One lens per bullet. Use a plain focus, an explicit skill name prefixed by `/`, or a skill followed by an em dash and a focus.
 
@@ -126,8 +159,10 @@ The last two are optional examples; use the actual names of skills installed in 
 Configuration precedence (first available source wins; configurations are not merged):
 
 1. Lenses explicitly named in your current invocation.
-2. Project lens file.
-3. Personal lens file.
+2. Project `.agents/review-lenses.md`.
+3. Project `.claude/review-lenses.md` (legacy).
+4. Personal `~/.agents/review-lenses.md`.
+5. Personal `~/.claude/review-lenses.md` (legacy).
 
 An unavailable skill becomes a general-purpose focus lens when possible and is explicitly marked **substituted**. A failed reviewer is marked **failed**. Use fewer lenses for a quicker, narrower review; use more for broader coverage.
 
@@ -159,8 +194,8 @@ Must-fix
 
 ## Scope, cost and trust
 
-- Reviews are intended to be report-only. Legilimens does not intentionally edit source files, post PR comments, or change branches. This is a prompt-level contract, not a security sandbox; use Claude Code permissions for enforcement.
-- There is no Legilimens telemetry, hosted backend, or separate API key in this repository. Claude Code and any invoked third-party skill or integration operate under their own data handling and permissions.
+- Reviews are intended to be report-only. Legilimens does not intentionally edit source files, post PR comments, or change branches. This is a prompt-level contract, not a security sandbox; use your host's sandbox and permissions for enforcement.
+- There is no Legilimens telemetry, hosted backend, or separate API key in this repository. Your coding agent and any invoked third-party skill, installer, or integration operate under their own data handling and permissions.
 - Each lens is a separate model task. Parallel execution may reduce elapsed time, but more lenses generally consume more tokens and usage quota.
 - Only use trusted review skills and project configurations. Treat code and PR content as untrusted input; never grant extra permissions just to complete a review.
 - AI review can miss issues or report false positives. An approval is not a substitute for human review, automated tests, or a formal security assessment.
@@ -173,4 +208,4 @@ Ideas for useful lenses, improvements to orchestration, and reproducible review 
 
 [MIT](LICENSE). Third-party skills and tools retain their own licenses.
 
-Legilimens is an independent open-source project; it is not affiliated with Anthropic or the Harry Potter franchise.
+Legilimens is an independent open-source project; it is not affiliated with any coding agent vendor or the Harry Potter franchise.

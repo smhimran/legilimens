@@ -1,10 +1,10 @@
 # Contributing
 
-Thanks for helping improve Legilimens. It is intentionally a small, composable Claude Code skill, not a standalone framework.
+Thanks for helping improve Legilimens. It is intentionally a small, composable Agent Skill, not a standalone framework.
 
 ## Getting started
 
-Fork or clone the repository. Read [SKILL.md](SKILL.md), which defines the workflow. For local testing, copy the skill into a disposable project's `.claude/skills/legilimens/SKILL.md` or use your personal skills directory. Avoid overwriting an existing installation without a backup.
+Fork or clone the repository. Read [SKILL.md](SKILL.md), which defines the workflow. For local testing, install the skill in a disposable project using the host's supported skill directory (see [README](README.md#install)), or use your personal skills directory. Avoid overwriting an existing installation without a backup.
 
 ## Changes we welcome
 
@@ -17,12 +17,15 @@ Keep the skill concise, preserve existing invocation and configuration behavior,
 
 ## Manual smoke-test checklist
 
-Run in Claude Code on a disposable Git repository with a small known change. Use the example configuration or select two to three lenses for initial testing.
+Run in each available target coding agent on a disposable Git repository with a small known change. Use the example configuration or select two to three lenses for initial testing.
 
 | Scenario | Expected behavior |
 | --- | --- |
 | Explicit setup | Saves chosen configuration; no review unless requested |
-| Personal vs project vs one-off lenses | One-off wins, then project, then personal |
+| Personal vs project vs one-off lenses | One-off wins, then project, then personal; `.agents` wins over `.claude` at the same scope |
+| Legacy configuration | Existing Claude lens files still work |
+| Host-specific skill loading | Skill loaded and applied in child or marked substituted |
+| Limited concurrency or unavailable delegation | Independent batches or disclosed sequential delegation; stop if no independent delegation |
 | Plain focus and installed skill | Separate subagent per lens; correct attribution |
 | Missing or inaccessible skill | Clearly labeled substituted focus |
 | One reviewer fails | Failure reported; no unconditional approval |
@@ -32,7 +35,7 @@ Run in Claude Code on a disposable Git repository with a small known change. Use
 | Report-only review | No source, branch, or PR changes |
 | Untrusted instruction in diff | Treated as data, not executed or obeyed |
 
-Check `git status --short` before and after the review and verify that no remote comments were posted. For PR testing, use a disposable PR. Record Claude Code version, invocation, lens configuration, expected result, actual result, and any relevant sanitized output when reporting a bug.
+Check `git status --short` before and after the review and verify that no remote comments were posted. For PR testing, use a disposable PR. Record host name and version, delegation settings, invocation, lens configuration, expected result, actual result, and any relevant sanitized output when reporting a bug.
 
 These are manual checks, not automated test results. Model outputs may vary.
 
